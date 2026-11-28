@@ -25,7 +25,9 @@ export default function CrearFormularioPage() {
     const alert = useAlert();
 
     // Estado del Formulario
-    const [titulo, setTitulo] = useState('Formulario sin título');
+    // Fix F6: el título arranca vacío y se usa el placeholder (texto gris), para
+    // no tener que borrar "Formulario sin título" a mano.
+    const [titulo, setTitulo] = useState('');
     const [descripcion, setDescripcion] = useState('');
     
     // Estado de las Preguntas
@@ -62,7 +64,7 @@ export default function CrearFormularioPage() {
             texto: '',
             tipoId: defaultTipo,
             es_requerida: false,
-            opciones: [{ texto: 'Opción 1' }]
+            opciones: [{ texto: '' }] // Fix F6: opción vacía, el placeholder muestra "Opción 1"
         };
         setPreguntas([...preguntas, newQuestion]);
         setActiveQuestionId(newId); 
@@ -98,10 +100,10 @@ export default function CrearFormularioPage() {
         setInvalidQuestionIds([]);
 
         // Validación: Título obligatorio
-        if (!titulo.trim() || titulo === 'Formulario sin título') {
+        if (!titulo.trim()) {
             alert.error(
                 'Título requerido',
-                'Por favor, ingresa un título descriptivo para el formulario. No puede estar vacío ni ser el título por defecto.'
+                'Por favor, ingresa un título descriptivo para el formulario. No puede estar vacío.'
             );
             return;
         }

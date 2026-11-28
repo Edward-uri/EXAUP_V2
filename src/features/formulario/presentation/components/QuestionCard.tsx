@@ -23,7 +23,8 @@ export const QuestionCard = ({ pregunta, isActive, tiposDisponibles, onClick, on
     // --- LÓGICA DE OPCIONES ---
     const handleAddOption = () => {
         const currentOptions = pregunta.opciones || [];
-        const newOption: OpcionPregunta = { texto: `Opción ${currentOptions.length + 1}` };
+        // Fix F6: la opción nace vacía; el input muestra "Opción N" como placeholder.
+        const newOption: OpcionPregunta = { texto: '' };
         onUpdate(pregunta.id, 'opciones', [...currentOptions, newOption]);
     };
 
