@@ -41,6 +41,8 @@ export interface DispatchResponse {
         target_filter: string;
         total_participants: number;
         batches_processed: number;
+        sent_count?: number;
+        failed_count?: number;
         message: string;
     };
 }

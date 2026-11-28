@@ -53,7 +53,6 @@ export default function GestionarEncuestaPage() {
     const [sending, setSending] = useState(false);
     const [filtroEnvio, setFiltroEnvio] = useState<'pendientes' | 'todos'>('pendientes');
     const [currentTemplate, setCurrentTemplate] = useState<any>(null);
-    const [selectedGrupoId, setSelectedGrupoId] = useState('');
 
     // Confirmaciones
     const [confirmState, setConfirmState] = useState<
@@ -176,11 +175,6 @@ export default function GestionarEncuestaPage() {
      */
     const executeEnviar = async (selectedFiltro: 'pendientes' | 'todos') => {
         if (!id || !encuesta) return;
-        if (!selectedGrupoId) {
-            alert.warning('Grupo no seleccionado', 'Selecciona un grupo antes de enviar los correos.');
-            return;
-        }
-
         setSending(true);
         try {
             const templateId = encuesta.relationships?.['template-correo']?.data.id;
@@ -192,14 +186,17 @@ export default function GestionarEncuestaPage() {
             const response = await DistributionService.dispatch({
                 id_encuesta: parseInt(id),
                 id_template: parseInt(templateId),
-                id_group: parseInt(selectedGrupoId),
                 filtro: selectedFiltro,
             });
 
-            alert.success(
-                'Envío completado',
-                `${response.data.message}. Participantes: ${response.data.total_participants}, Lotes: ${response.data.batches_processed}`
-            );
+            // Nota 4: si algún correo falla, se avisa en amarillo con cuántos fallaron
+            const fallidos = response.data.failed_count ?? 0;
+            const resumen = `${response.data.message} Participantes: ${response.data.total_participants}.`;
+            if (fallidos > 0) {
+                alert.warning('Envío con fallos', resumen);
+            } else {
+                alert.success('Envío completado', resumen);
+            }
 
             // F10: al confirmar el envío, ir al panel de la encuesta
             navigate(ROUTES.ENCUESTAS_ANALYTICS(id));
@@ -279,7 +276,6 @@ export default function GestionarEncuestaPage() {
                 isOpen={showAsignarModal}
                 onClose={() => setShowAsignarModal(false)}
                 encuestaId={id!}
-                onGrupoChange={setSelectedGrupoId}
                 onSuccess={() => {
                     setShowAsignarModal(false);
                     setGruposKey(k => k + 1);
