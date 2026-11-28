@@ -20,7 +20,7 @@ export interface PreguntaDetalle {
     };
     opciones: Array<{
       id: string;
-      texto: string;
+      texto_opcion: string;
       etiqueta: string;
     }>;
   };
@@ -67,6 +67,34 @@ export const FormularioService = {
       },
     };
     const { data } = await apiClient.post<{ data: Formulario }>(`${ENDPOINT}/completo`, payload);
+    return data.data;
+  },
+
+  // Fix B1/F2 (actualizar): actualiza el formulario completo (título + preguntas
+  // + opciones) en una sola petición transaccional, igual que createCompleto.
+  updateCompleto: async (
+    id: string,
+    titulo: string,
+    descripcion: string,
+    preguntas: Array<{
+      texto_pregunta: string;
+      id_tipo_pregunta: number;
+      es_obligatoria: boolean;
+      opciones: Array<{ texto_opcion: string; etiqueta: string }>;
+    }>
+  ): Promise<Formulario> => {
+    const payload = {
+      data: {
+        type: 'formularios',
+        attributes: {
+          titulo,
+          descripcion,
+          is_active: true,
+          preguntas,
+        },
+      },
+    };
+    const { data } = await apiClient.put<{ data: Formulario }>(`${ENDPOINT}/${id}/completo`, payload);
     return data.data;
   },
 

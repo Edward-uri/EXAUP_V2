@@ -39,6 +39,18 @@ export const QuestionCard = ({ pregunta, isActive, tiposDisponibles, onClick, on
         onUpdate(pregunta.id, 'opciones', currentOptions);
     };
 
+    // Fix F2: al cambiar a un tipo que no usa opciones (abierta, boolean, likert…)
+    // se limpian las opciones para no arrastrar opciones "fantasma" al guardar.
+    const handleTipoChange = (nuevoTipoId: string) => {
+        onUpdate(pregunta.id, 'tipoId', nuevoTipoId);
+        const nombre = tiposDisponibles.find(t => t.id === nuevoTipoId)?.nombre.toLowerCase() || '';
+        const requiereOpciones = nombre.includes('múltiple') || nombre.includes('multiple')
+            || nombre.includes('casilla') || nombre.includes('check');
+        if (!requiereOpciones && (pregunta.opciones?.length || 0) > 0) {
+            onUpdate(pregunta.id, 'opciones', []);
+        }
+    };
+
     // Helper para saber qué renderizar visualmente buscando el nombre del tipo seleccionado
     const tipoSeleccionado = tiposDisponibles.find(t => t.id === pregunta.tipoId)?.nombre.toLowerCase() || '';
     const esOpcionMultiple = tipoSeleccionado.includes('múltiple') || tipoSeleccionado.includes('multiple');
@@ -135,7 +147,7 @@ export const QuestionCard = ({ pregunta, isActive, tiposDisponibles, onClick, on
                     <select
                         className="block w-full rounded-lg border-0 py-3 px-4 text-gray-700 bg-gray-50 ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-blue-600 focus:outline-none text-sm cursor-pointer transition-all duration-200 hover:bg-gray-100"
                         value={pregunta.tipoId}
-                        onChange={(e) => onUpdate(pregunta.id, 'tipoId', e.target.value)}
+                        onChange={(e) => handleTipoChange(e.target.value)}
                     >
                         <option value="" disabled>Selecciona un tipo de pregunta</option>
                         {tiposDisponibles.map(tipo => {

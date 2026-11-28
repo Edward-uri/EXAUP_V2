@@ -239,7 +239,7 @@ function renderPreguntaInput(pregunta: PreguntaDetalle) {
                     opciones.map((op, idx) => (
                         <label key={idx} className="flex items-center gap-2 cursor-pointer">
                             <div className="w-4 h-4 rounded-full border-2 border-gray-300"></div>
-                            <span className="text-sm text-gray-600">{op.texto}</span>
+                            <span className="text-sm text-gray-600">{op.texto_opcion}</span>
                         </label>
                     ))
                 ) : (
@@ -266,7 +266,7 @@ function renderPreguntaInput(pregunta: PreguntaDetalle) {
                     opciones.map((op, idx) => (
                         <label key={idx} className="flex items-center gap-2 cursor-pointer">
                             <div className="w-4 h-4 rounded border-2 border-gray-300"></div>
-                            <span className="text-sm text-gray-600">{op.texto}</span>
+                            <span className="text-sm text-gray-600">{op.texto_opcion}</span>
                         </label>
                     ))
                 ) : (

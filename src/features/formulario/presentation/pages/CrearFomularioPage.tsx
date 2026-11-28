@@ -143,7 +143,7 @@ export default function CrearFormularioPage() {
                 || nombre.includes('casilla') || nombre.includes('check');
         };
         const preguntasOpcionInvalida = preguntas.filter(
-            p => requiereOpciones(p.tipoId) && (p.opciones?.filter(o => o.texto.trim()).length || 0) < 2
+            p => requiereOpciones(p.tipoId) && (p.opciones?.filter(o => o.texto?.trim()).length || 0) < 2
         );
         if (preguntasOpcionInvalida.length > 0) {
             // Fix F2: resaltar las preguntas con el problema además del aviso
