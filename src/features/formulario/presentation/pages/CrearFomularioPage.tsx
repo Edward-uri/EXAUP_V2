@@ -4,8 +4,10 @@ import { useFormularioBuilder } from '../hooks/useFormulario';
 import { FormHeader } from '../components/FormHeader';
 import { QuestionCard } from '../components/QuestionCard';
 import { FloatingToolbox } from '../components/FloatingToolbox';
+import { ImportarPreguntasModal } from '../components/ImportarPreguntasModal';
 import { useAlert } from '../../../../shared/components/Alert';
 import type { Pregunta } from '../../domain/Pregunta';
+import type { PreguntaImportable } from '../../data/PreguntaService';
 
 export default function CrearFormularioPage() {
     const { id: formularioId } = useParams<{ id: string }>();
@@ -40,6 +42,9 @@ export default function CrearFormularioPage() {
 
     // Fix F2: ids de preguntas resaltadas por tener opciones faltantes
     const [invalidQuestionIds, setInvalidQuestionIds] = useState<string[]>([]);
+
+    // Fix F5: ventana para importar preguntas existentes
+    const [importOpen, setImportOpen] = useState(false);
 
     // Cargar datos cuando estamos en modo edición
     useEffect(() => {
@@ -116,6 +121,25 @@ export default function CrearFormularioPage() {
         });
         setActiveQuestionId(newId);
         alert.info('Pregunta duplicada', 'Se creó una copia de la pregunta debajo de la original.');
+    };
+
+    // Fix F5: importar una pregunta existente al formulario (sin duplicarla).
+    const importQuestion = (p: PreguntaImportable) => {
+        if (preguntas.some(q => q.texto.trim().toLowerCase() === p.texto.trim().toLowerCase() && p.texto.trim() !== '')) {
+            alert.warning('Ya está en el formulario', 'Esa pregunta ya fue agregada.');
+            return;
+        }
+        const newId = `new-${Date.now()}`;
+        const nueva: Pregunta = {
+            id: newId,
+            texto: p.texto,
+            tipoId: p.tipoId,
+            es_requerida: p.es_obligatoria,
+            opciones: p.opciones.map(o => ({ texto: o.texto, etiqueta: o.etiqueta })),
+        };
+        setPreguntas(prev => [...prev, nueva]);
+        setActiveQuestionId(newId);
+        alert.success('Pregunta importada', 'Se agregó la pregunta al formulario.');
     };
 
     // --- GUARDADO ---
@@ -276,7 +300,7 @@ export default function CrearFormularioPage() {
 
                     {/* Toolbar Flotante (Lateral derecho) */}
                     <div className="hidden md:block sticky top-24 h-fit">
-                        <FloatingToolbox onAddQuestion={addQuestion} />
+                        <FloatingToolbox onAddQuestion={addQuestion} onImportQuestion={() => setImportOpen(true)} />
                     </div>
                 </div>
 
@@ -293,6 +317,14 @@ export default function CrearFormularioPage() {
                 </div>
 
             </div>
+
+            {/* Fix F5: ventana para importar preguntas existentes */}
+            <ImportarPreguntasModal
+                isOpen={importOpen}
+                onClose={() => setImportOpen(false)}
+                onImport={importQuestion}
+                textosExistentes={preguntas.map(p => p.texto)}
+            />
 
             {/* Footer fijo con acciones */}
             <div className="fixed bottom-0 left-0 right-0 lg:left-72 z-30 bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">

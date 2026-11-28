@@ -6,6 +6,16 @@ export interface OpcionResponse {
     etiqueta: string;
 }
 
+// Fix F5: forma simple de una pregunta existente para importarla a un formulario.
+export interface PreguntaImportable {
+    id: string;
+    texto: string;
+    tipoId: string;
+    tipoNombre: string;
+    es_obligatoria: boolean;
+    opciones: { texto: string; etiqueta?: string }[];
+}
+
 export const PreguntaService = {
     create: async (texto: string, tipoId: string, esObligatoria: boolean): Promise<string> => {
         const payload = {
@@ -100,5 +110,23 @@ export const PreguntaService = {
     // Eliminar opción
     deleteOpcion: async (id: string): Promise<void> => {
         await apiClient.delete(`/opcion-pregunta/${id}`);
+    },
+
+    // Fix F5: lista todas las preguntas existentes con sus opciones, para poder
+    // importarlas a un formulario (la búsqueda se hace en el cliente).
+    getAllConOpciones: async (): Promise<PreguntaImportable[]> => {
+        const { data } = await apiClient.get<any>('/pregunta/con-opciones');
+        const items = Array.isArray(data?.data) ? data.data : [];
+        return items.map((q: any) => ({
+            id: String(q.id),
+            texto: q.attributes?.texto_pregunta ?? '',
+            tipoId: String(q.relationships?.['tipo-pregunta']?.data?.id ?? ''),
+            tipoNombre: q.relationships?.['tipo-pregunta']?.data?.nombre ?? '',
+            es_obligatoria: q.attributes?.es_obligatoria === 1 || q.attributes?.es_obligatoria === true,
+            opciones: (q.included?.opciones ?? []).map((o: any) => ({
+                texto: o.attributes?.texto_opcion ?? '',
+                etiqueta: o.attributes?.etiqueta ?? undefined,
+            })),
+        }));
     }
 };
