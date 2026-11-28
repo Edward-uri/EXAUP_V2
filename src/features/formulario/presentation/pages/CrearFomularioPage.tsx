@@ -94,6 +94,30 @@ export default function CrearFormularioPage() {
         alert.info('Pregunta eliminada', 'La pregunta se ha eliminado del formulario.');
     };
 
+    // Fix F4: duplicar una pregunta. Crea una copia (texto, tipo, obligatoria y
+    // todas sus opciones) justo debajo de la original. Las opciones se copian
+    // sin id para que se guarden como nuevas.
+    const duplicateQuestion = (id: string) => {
+        const newId = `new-${Date.now()}`;
+        setPreguntas(prev => {
+            const index = prev.findIndex(p => p.id === id);
+            if (index === -1) return prev;
+            const original = prev[index];
+            const copia: Pregunta = {
+                id: newId,
+                texto: original.texto,
+                tipoId: original.tipoId,
+                es_requerida: original.es_requerida,
+                opciones: (original.opciones || []).map(o => ({ texto: o.texto, etiqueta: o.etiqueta })),
+            };
+            const copy = [...prev];
+            copy.splice(index + 1, 0, copia);
+            return copy;
+        });
+        setActiveQuestionId(newId);
+        alert.info('Pregunta duplicada', 'Se creó una copia de la pregunta debajo de la original.');
+    };
+
     // --- GUARDADO ---
     const handleSave = async () => {
         // Fix F2: limpiar resaltados previos en cada intento de guardado
@@ -244,6 +268,7 @@ export default function CrearFormularioPage() {
                                 onClick={() => setActiveQuestionId(pregunta.id)}
                                 onUpdate={updateQuestion}
                                 onDelete={deleteQuestion}
+                                onDuplicate={duplicateQuestion}
                                 hasError={invalidQuestionIds.includes(pregunta.id)}
                             />
                         ))}

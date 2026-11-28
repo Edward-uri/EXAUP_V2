@@ -15,10 +15,11 @@ interface QuestionCardProps {
     onClick: () => void;
     onUpdate: (id: string, field: keyof Pregunta, value: any) => void;
     onDelete: (id: string) => void;
+    onDuplicate: (id: string) => void; // Fix F4: duplica la pregunta
     hasError?: boolean; // Fix F2: resalta la pregunta con opciones faltantes
 }
 
-export const QuestionCard = ({ pregunta, isActive, tiposDisponibles, onClick, onUpdate, onDelete, hasError = false }: QuestionCardProps) => {
+export const QuestionCard = ({ pregunta, isActive, tiposDisponibles, onClick, onUpdate, onDelete, onDuplicate, hasError = false }: QuestionCardProps) => {
 
     // --- LÓGICA DE OPCIONES ---
     const handleAddOption = () => {
@@ -244,7 +245,11 @@ export const QuestionCard = ({ pregunta, isActive, tiposDisponibles, onClick, on
 
             {/* Footer de Acciones */}
             <div className="mt-8 pt-5 border-t border-gray-100 flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-                <button title="Duplicar" className="p-2.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all duration-200">
+                <button
+                    onClick={() => onDuplicate(pregunta.id)}
+                    title="Duplicar"
+                    className="p-2.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all duration-200"
+                >
                     <DocumentDuplicateIcon className="w-5 h-5" />
                 </button>
                 <button 
