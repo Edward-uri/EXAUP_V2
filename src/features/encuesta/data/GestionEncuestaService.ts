@@ -106,6 +106,17 @@ export const ParticipanteService = {
     revocarTodos: async (encuestaId: string): Promise<number> => {
         const { data } = await apiClient.delete(`/encuestas/${encuestaId}/participantes`);
         return data?.data?.attributes?.revocados ?? 0;
+    },
+
+    // Nota 3: devolver a la encuesta a una persona quitada
+    restaurarParticipante: async (encuestaId: string, participanteUuid: string): Promise<void> => {
+        await apiClient.patch(`/encuestas/${encuestaId}/participantes/${participanteUuid}/restaurar`);
+    },
+
+    // Nota 3: devolver a todos los que se quitaron a mano
+    restaurarTodos: async (encuestaId: string): Promise<number> => {
+        const { data } = await apiClient.patch(`/encuestas/${encuestaId}/participantes/restaurar`);
+        return data?.data?.attributes?.restaurados ?? 0;
     }
 };
 

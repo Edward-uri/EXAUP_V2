@@ -1,15 +1,16 @@
 import type { Participante, ParticipantesMeta } from '../../domain/GestionEncuesta';
-import { TrashIcon, CheckCircleIcon, ClockIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { TrashIcon, ArrowUturnLeftIcon, CheckCircleIcon, ClockIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { fechaRelativa } from '../../../../core/fechas';
 
 interface ParticipantesTableProps {
     participantes: Participante[];
     meta: ParticipantesMeta | null;
     onRevocar: (uuid: string) => void;
+    onRestaurar?: (uuid: string) => void;
     onPageChange?: (page: number) => void;
 }
 
-export function ParticipantesTable({ participantes, meta, onRevocar, onPageChange }: ParticipantesTableProps) {
+export function ParticipantesTable({ participantes, meta, onRevocar, onRestaurar, onPageChange }: ParticipantesTableProps) {
     
     if (participantes.length === 0) {
         return (
@@ -112,6 +113,15 @@ export function ParticipantesTable({ participantes, meta, onRevocar, onPageChang
                                             title="Revocar acceso"
                                         >
                                             <TrashIcon className="w-4 h-4" />
+                                        </button>
+                                    )}
+                                    {!participante.attributes.is_active && onRestaurar && (
+                                        <button
+                                            onClick={() => onRestaurar(participante.id)}
+                                            className="text-blue-600 hover:text-blue-900 p-1.5 hover:bg-blue-50 rounded-md transition-colors"
+                                            title="Restaurar acceso"
+                                        >
+                                            <ArrowUturnLeftIcon className="w-4 h-4" />
                                         </button>
                                     )}
                                 </td>

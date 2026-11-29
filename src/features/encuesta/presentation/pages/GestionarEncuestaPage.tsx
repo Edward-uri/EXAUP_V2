@@ -53,7 +53,6 @@ export default function GestionarEncuestaPage() {
     const [sending, setSending] = useState(false);
     const [filtroEnvio, setFiltroEnvio] = useState<'pendientes' | 'todos'>('pendientes');
     const [currentTemplate, setCurrentTemplate] = useState<any>(null);
-    const [selectedGrupoId, setSelectedGrupoId] = useState('');
 
     // Confirmaciones
     const [confirmState, setConfirmState] = useState<
@@ -155,6 +154,36 @@ export default function GestionarEncuestaPage() {
         if (!id) return;
         setConfirmState({ type: 'revocar', uuid });
     };
+    // Nota 3: devolver a la encuesta a una persona quitada
+    const handleRestaurarParticipante = async (uuid: string) => {
+        if (!id) return;
+        try {
+            await ParticipanteService.restaurarParticipante(id, uuid);
+            alert.success('Acceso restaurado', 'El participante volvió a la encuesta');
+            loadParticipantes();
+        } catch (error) {
+            console.error('Error restaurando participante:', error);
+            alert.error('Error', 'No se pudo restaurar el acceso');
+        }
+    };
+
+    // Nota 3: devolver a todos los que se quitaron a mano
+    const handleRestaurarTodos = async () => {
+        if (!id) return;
+        try {
+            const n = await ParticipanteService.restaurarTodos(id);
+            if (n === 0) {
+                alert.info('Sin cambios', 'No hay participantes quitados a mano');
+            } else {
+                alert.success('Participantes restaurados', `Volvieron a la encuesta ${n} participantes`);
+            }
+            loadParticipantes();
+        } catch (error) {
+            console.error('Error restaurando participantes:', error);
+            alert.error('Error', 'No se pudo restaurar a los participantes');
+        }
+    };
+
     const handleRevocarTodos = async () => {
         if (!id) return;
         try {
@@ -176,11 +205,6 @@ export default function GestionarEncuestaPage() {
      */
     const executeEnviar = async (selectedFiltro: 'pendientes' | 'todos') => {
         if (!id || !encuesta) return;
-        if (!selectedGrupoId) {
-            alert.warning('Grupo no seleccionado', 'Selecciona un grupo antes de enviar los correos.');
-            return;
-        }
-
         setSending(true);
         try {
             const templateId = encuesta.relationships?.['template-correo']?.data.id;
@@ -192,14 +216,17 @@ export default function GestionarEncuestaPage() {
             const response = await DistributionService.dispatch({
                 id_encuesta: parseInt(id),
                 id_template: parseInt(templateId),
-                id_group: parseInt(selectedGrupoId),
                 filtro: selectedFiltro,
             });
 
-            alert.success(
-                'Envío completado',
-                `${response.data.message}. Participantes: ${response.data.total_participants}, Lotes: ${response.data.batches_processed}`
-            );
+            // Nota 4: si algún correo falla, se avisa en amarillo con cuántos fallaron
+            const fallidos = response.data.failed_count ?? 0;
+            const resumen = `${response.data.message} Participantes: ${response.data.total_participants}.`;
+            if (fallidos > 0) {
+                alert.warning('Envío con fallos', resumen);
+            } else {
+                alert.success('Envío completado', resumen);
+            }
 
             // F10: al confirmar el envío, ir al panel de la encuesta
             navigate(ROUTES.ENCUESTAS_ANALYTICS(id));
@@ -256,6 +283,8 @@ export default function GestionarEncuestaPage() {
                             loading={loadingParticipantes}
                             onRevocar={handleRevocarParticipante}
                             onRevocarTodos={handleRevocarTodos}
+                            onRestaurar={handleRestaurarParticipante}
+                            onRestaurarTodos={handleRestaurarTodos}
                             onPageChange={handlePageChange}
                             onFiltersChange={setParticipantesFilters}
                         />
@@ -279,7 +308,6 @@ export default function GestionarEncuestaPage() {
                 isOpen={showAsignarModal}
                 onClose={() => setShowAsignarModal(false)}
                 encuestaId={id!}
-                onGrupoChange={setSelectedGrupoId}
                 onSuccess={() => {
                     setShowAsignarModal(false);
                     setGruposKey(k => k + 1);
