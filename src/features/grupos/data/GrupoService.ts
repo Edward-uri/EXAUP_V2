@@ -34,6 +34,17 @@ export const GrupoService = {
         const { data } = await apiClient.post(`/grupos/${id}/miembros/importar`, payload, { headers: getAuthHeaders() });
         return data.data;
     },
+    // F12: agregar miembros por ids de egresado (agregar a mano o copiar de otro grupo)
+    addMembers: async (id: string, idsEgresado: number[]): Promise<void> => {
+        if (idsEgresado.length === 0) return;
+        const payload = {
+            data: {
+                type: 'miembros-grupo',
+                attributes: { ids_graduados: idsEgresado }
+            }
+        };
+        await apiClient.post(`/grupo/${id}/members`, payload, { headers: getAuthHeaders() });
+    },
     getMembers: async (id: string): Promise<MiembroGrupo[]> => {
         const { data } = await apiClient.get(`/grupo/${id}/members`, { headers: getAuthHeaders() });
         const members: MiembroGrupo[] = data.data;

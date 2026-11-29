@@ -79,7 +79,9 @@ export default function CrearGrupoWizard() {
     const programaElegido = wizard.programas.find(
         p => p.id_programa_educativo === wizard.filtros.id_programa_educativo
     );
-    const cohorteElegida = wizard.cohortes.find(c => c.value === wizard.filtros.cohorte);
+    const cohortesLabel = wizard.cohortesSel
+        .map(v => wizard.cohortes.find(c => c.value === v)?.label ?? String(v))
+        .join(', ');
 
     /* El paso 1 pide ambos campos y el 2 exige cohorte; antes el botón sólo se
        deshabilitaba sin decir por qué. */
@@ -88,8 +90,8 @@ export default function CrearGrupoWizard() {
             ? 'Escribe un nombre para el grupo.'
             : wizard.step === 1 && !wizard.descripcion.trim()
             ? 'Agrega una descripción.'
-            : wizard.step === 2 && !wizard.filtros.cohorte
-            ? 'Elige una cohorte generacional.'
+            : wizard.step === 2 && wizard.cohortesSel.length === 0
+            ? 'Elige al menos una cohorte generacional.'
             : null;
 
     return (
@@ -176,23 +178,25 @@ export default function CrearGrupoWizard() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label htmlFor="f-cohorte" className="mb-1.5 block text-sm font-medium text-gray-700">
-                                        Cohorte generacional
+                                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                                        Cohortes generacionales
                                     </label>
-                                    <select
-                                        id="f-cohorte"
-                                        value={wizard.filtros.cohorte ?? ''}
-                                        onChange={(e) => wizard.setFiltros({
-                                            ...wizard.filtros,
-                                            cohorte: e.target.value ? Number(e.target.value) : undefined,
-                                        })}
-                                        className={inputCls}
-                                    >
-                                        <option value="">Selecciona una cohorte</option>
+                                    <div className="max-h-44 overflow-y-auto rounded-lg border border-gray-300 p-2 space-y-1">
+                                        {wizard.cohortes.length === 0 && (
+                                            <p className="px-1 py-1 text-sm text-gray-400">Cargando cohortes…</p>
+                                        )}
                                         {wizard.cohortes.map(c => (
-                                            <option key={c.value} value={c.value}>{c.label}</option>
+                                            <label key={c.value} className="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-gray-50 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={wizard.cohortesSel.includes(c.value)}
+                                                    onChange={() => wizard.toggleCohorte(c.value)}
+                                                />
+                                                <span className="text-sm text-gray-700">{c.label}</span>
+                                            </label>
                                         ))}
-                                    </select>
+                                    </div>
+                                    <p className="mt-1 text-xs text-gray-400">Puedes elegir varias.</p>
                                 </div>
                             </div>
                         </div>
@@ -256,7 +260,7 @@ export default function CrearGrupoWizard() {
                                     ['Nombre', wizard.nombre],
                                     ['Descripción', wizard.descripcion],
                                     ['Programa', programaElegido?.nombre ?? 'Todos los programas'],
-                                    ['Cohorte', cohorteElegida?.label ?? '—'],
+                                    ['Cohortes', cohortesLabel || '—'],
                                     ['Egresados a importar', String(wizard.totalMatches)],
                                 ].map(([k, v]) => (
                                     <div key={k} className="flex gap-4 px-4 py-3">

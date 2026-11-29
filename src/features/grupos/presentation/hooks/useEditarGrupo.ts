@@ -72,6 +72,7 @@ export function useEditarGrupo(id: string | undefined) {
         loading,
         updating,
         updateGrupo,
-        removeMember
+        removeMember,
+        refresh: fetchAll // F12: recargar miembros tras agregar
     };
 }

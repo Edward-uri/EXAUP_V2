@@ -32,4 +32,5 @@ export interface FiltrosImportacion {
     id_periodo_egreso?: number;
     cohorte?: number;
     prefijo_matricula?: string;
+    busqueda?: string; // F12: búsqueda libre por nombre/matrícula
 }
