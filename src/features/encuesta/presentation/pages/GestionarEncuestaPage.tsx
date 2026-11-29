@@ -154,6 +154,36 @@ export default function GestionarEncuestaPage() {
         if (!id) return;
         setConfirmState({ type: 'revocar', uuid });
     };
+    // Nota 3: devolver a la encuesta a una persona quitada
+    const handleRestaurarParticipante = async (uuid: string) => {
+        if (!id) return;
+        try {
+            await ParticipanteService.restaurarParticipante(id, uuid);
+            alert.success('Acceso restaurado', 'El participante volvió a la encuesta');
+            loadParticipantes();
+        } catch (error) {
+            console.error('Error restaurando participante:', error);
+            alert.error('Error', 'No se pudo restaurar el acceso');
+        }
+    };
+
+    // Nota 3: devolver a todos los que se quitaron a mano
+    const handleRestaurarTodos = async () => {
+        if (!id) return;
+        try {
+            const n = await ParticipanteService.restaurarTodos(id);
+            if (n === 0) {
+                alert.info('Sin cambios', 'No hay participantes quitados a mano');
+            } else {
+                alert.success('Participantes restaurados', `Volvieron a la encuesta ${n} participantes`);
+            }
+            loadParticipantes();
+        } catch (error) {
+            console.error('Error restaurando participantes:', error);
+            alert.error('Error', 'No se pudo restaurar a los participantes');
+        }
+    };
+
     const handleRevocarTodos = async () => {
         if (!id) return;
         try {
@@ -253,6 +283,8 @@ export default function GestionarEncuestaPage() {
                             loading={loadingParticipantes}
                             onRevocar={handleRevocarParticipante}
                             onRevocarTodos={handleRevocarTodos}
+                            onRestaurar={handleRestaurarParticipante}
+                            onRestaurarTodos={handleRestaurarTodos}
                             onPageChange={handlePageChange}
                             onFiltersChange={setParticipantesFilters}
                         />
