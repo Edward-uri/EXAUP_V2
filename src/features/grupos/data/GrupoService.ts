@@ -45,6 +45,11 @@ export const GrupoService = {
         };
         await apiClient.post(`/grupo/${id}/members`, payload, { headers: getAuthHeaders() });
     },
+    // Solo los ids: getMembers pide el perfil de cada miembro (N peticiones), copiar un grupo no lo necesita
+    getMemberIds: async (id: string): Promise<number[]> => {
+        const { data } = await apiClient.get(`/grupo/${id}/members`, { headers: getAuthHeaders() });
+        return (data.data as MiembroGrupo[]).map(m => m.attributes.id_egresado);
+    },
     getMembers: async (id: string): Promise<MiembroGrupo[]> => {
         const { data } = await apiClient.get(`/grupo/${id}/members`, { headers: getAuthHeaders() });
         const members: MiembroGrupo[] = data.data;

@@ -15,6 +15,13 @@ interface AgregarMiembrosPanelProps {
 // F12 / B14: panel para agregar miembros a un grupo de tres formas:
 // por cohortes (varias o todas), buscando personas concretas, o copiando los
 // miembros de otro grupo. Se apoya en los endpoints que el backend ya expone.
+
+// El back de grupos responde { error: 'texto' } (no JSON:API), p. ej. si hay egresados inactivos
+const mensajeServidor = (err: unknown): string | undefined => {
+    const e = (err as { response?: { data?: { error?: unknown } } })?.response?.data?.error;
+    return typeof e === 'string' ? e : undefined;
+};
+
 export const AgregarMiembrosPanel = ({ grupoId, onAdded }: AgregarMiembrosPanelProps) => {
     const alert = useAlert();
     const [modo, setModo] = useState<Modo>('cohortes');
@@ -91,8 +98,8 @@ export const AgregarMiembrosPanel = ({ grupoId, onAdded }: AgregarMiembrosPanelP
             setResultados([]);
             setQuery('');
             onAdded();
-        } catch {
-            alert.error('Error', 'No se pudieron agregar los egresados.');
+        } catch (err) {
+            alert.error('Error', mensajeServidor(err) || 'No se pudieron agregar los egresados.');
         } finally { setWorking(false); }
     };
 
@@ -100,14 +107,13 @@ export const AgregarMiembrosPanel = ({ grupoId, onAdded }: AgregarMiembrosPanelP
         if (!grupoOrigen) { alert.warning('Sin grupo', 'Elige un grupo del que copiar.'); return; }
         setWorking(true);
         try {
-            const miembros = await GrupoService.getMembers(grupoOrigen);
-            const ids = miembros.map(m => m.attributes.id_egresado);
+            const ids = await GrupoService.getMemberIds(grupoOrigen);
             await GrupoService.addMembers(grupoId, ids);
             alert.success('Listo', `Se copiaron ${ids.length} miembro(s) del grupo seleccionado.`);
             setGrupoOrigen('');
             onAdded();
-        } catch {
-            alert.error('Error', 'No se pudieron copiar los miembros.');
+        } catch (err) {
+            alert.error('Error', mensajeServidor(err) || 'No se pudieron copiar los miembros.');
         } finally { setWorking(false); }
     };
 

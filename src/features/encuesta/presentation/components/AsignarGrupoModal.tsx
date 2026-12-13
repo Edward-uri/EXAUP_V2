@@ -53,11 +53,8 @@ export function AsignarGrupoModal({ isOpen, onClose, encuestaId, onSuccess, onGr
         e.preventDefault();
         if (!selectedGrupoId) return;
 
-        // F8: si solo se va a sumar, no se vuelve a mandar un grupo que ya está asignado
-        if (!reemplazar && asignadosIds.includes(selectedGrupoId)) {
-            alert.info('Grupo ya asignado', 'Ese grupo ya está asignado a la encuesta. No se volvió a enviar.');
-            return;
-        }
+        // F8: reenviar un grupo ya asignado es seguro: el back salta a los activos y a los quitados a mano (B4),
+        // y así entran los miembros que se agregaron al grupo después
 
         setSubmitting(true);
         try {
@@ -79,12 +76,9 @@ export function AsignarGrupoModal({ isOpen, onClose, encuestaId, onSuccess, onGr
             onClose();
         } catch (error) {
             console.error('Error asignando grupo:', error);
-            alert.error(
-                'Error al asignar',
-                reemplazar
-                    ? 'La operación falló a media ejecución. Revisa la lista de participantes antes de reintentar.'
-                    : 'Error al asignar el grupo.'
-            );
+            // B5: reemplazar es transaccional, si falla la encuesta queda como estaba
+            const detalle = (error as { response?: { data?: { error?: { detail?: string } } } })?.response?.data?.error?.detail;
+            alert.error('Error al asignar', detalle || 'No se pudo asignar el grupo. La lista de participantes no cambió.');
         } finally {
             setSubmitting(false);
         }

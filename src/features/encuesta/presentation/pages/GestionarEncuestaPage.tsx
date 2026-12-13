@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../../../constants/routes';
 import { EncuestaService } from '../../data/EncuestaService';
@@ -51,6 +51,9 @@ export default function GestionarEncuestaPage() {
     
     // Estados para el envío de correos
     const [sending, setSending] = useState(false);
+    // Candado del modal de confirmación: un doble clic mandaba los correos dos veces
+    const [confirmando, setConfirmando] = useState(false);
+    const confirmandoRef = useRef(false);
     const [filtroEnvio, setFiltroEnvio] = useState<'pendientes' | 'todos'>('pendientes');
     const [currentTemplate, setCurrentTemplate] = useState<any>(null);
 
@@ -338,9 +341,14 @@ export default function GestionarEncuestaPage() {
                 }
                 variant={confirmState?.type === 'revocar' || confirmState?.type === 'revocarTodos' ? 'warning' : 'info'}
                 onCancel={() => setConfirmState(null)}
+                loading={confirmando}
                 onConfirm={async () => {
                     if (!confirmState) return;
                     if (!id) return;
+                    if (confirmandoRef.current) return;
+                    confirmandoRef.current = true;
+                    setConfirmando(true);
+                    try {
 
                     if (confirmState.type === 'revocar') {
                         try {
@@ -367,6 +375,10 @@ export default function GestionarEncuestaPage() {
                     } else if (confirmState.type === 'enviar') {
                         await executeEnviar(confirmState.filtro);
                         setConfirmState(null);
+                    }
+                    } finally {
+                        confirmandoRef.current = false;
+                        setConfirmando(false);
                     }
                 }}
             />
