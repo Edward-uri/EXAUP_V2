@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { EgresadoService } from '../../data/EgresadoService';
 import { GrupoService } from '../../data/GrupoService';
-import type { Cohorte, Egresado } from '../../domain/Egresado';
+import { codigoPeriodo, nombrePeriodo, type Cohorte, type Egresado } from '../../domain/Egresado';
 import type { Grupo } from '../../domain/Grupo';
 import { useAlert } from '../../../../shared/components/Alert';
 
@@ -13,7 +13,7 @@ interface AgregarMiembrosPanelProps {
 }
 
 // F12 / B14: panel para agregar miembros a un grupo de tres formas:
-// por cohortes (varias o todas), buscando personas concretas, o copiando los
+// por periodos de egreso (varios o todos), buscando personas concretas, o copiando los
 // miembros de otro grupo. Se apoya en los endpoints que el backend ya expone.
 
 // El back de grupos responde { error: 'texto' } (no JSON:API), p. ej. si hay egresados inactivos
@@ -27,7 +27,7 @@ export const AgregarMiembrosPanel = ({ grupoId, onAdded }: AgregarMiembrosPanelP
     const [modo, setModo] = useState<Modo>('cohortes');
     const [working, setWorking] = useState(false);
 
-    // Modo cohortes
+    // Modo por periodo de egreso
     const [cohortes, setCohortes] = useState<Cohorte[]>([]);
     const [cohortesSel, setCohortesSel] = useState<number[]>([]);
 
@@ -50,17 +50,17 @@ export const AgregarMiembrosPanel = ({ grupoId, onAdded }: AgregarMiembrosPanelP
         setCohortesSel(prev => prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value]);
 
     const agregarPorCohortes = async () => {
-        if (cohortesSel.length === 0) { alert.warning('Sin cohortes', 'Selecciona al menos una cohorte.'); return; }
+        if (cohortesSel.length === 0) { alert.warning('Sin periodos', 'Selecciona al menos un periodo de egreso.'); return; }
         setWorking(true);
         try {
             for (const cohorte of cohortesSel) {
                 await GrupoService.importMembers(grupoId, { cohorte });
             }
-            alert.success('Listo', `Se importaron ${cohortesSel.length} cohorte(s) al grupo.`);
+            alert.success('Listo', `Se importaron ${cohortesSel.length} periodo(s) de egreso al grupo.`);
             setCohortesSel([]);
             onAdded();
         } catch {
-            alert.error('Error', 'No se pudieron importar las cohortes.');
+            alert.error('Error', 'No se pudieron importar los periodos de egreso.');
         } finally { setWorking(false); }
     };
 
@@ -133,7 +133,7 @@ export const AgregarMiembrosPanel = ({ grupoId, onAdded }: AgregarMiembrosPanelP
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
             <h3 className="text-base font-semibold text-gray-900 mb-3">Agregar miembros</h3>
             <div className="flex flex-wrap gap-2 mb-4">
-                {tab('cohortes', 'Por cohortes')}
+                {tab('cohortes', 'Por periodo de egreso')}
                 {tab('buscar', 'Buscar personas')}
                 {tab('copiar', 'Copiar de otro grupo')}
             </div>
@@ -141,20 +141,20 @@ export const AgregarMiembrosPanel = ({ grupoId, onAdded }: AgregarMiembrosPanelP
             {modo === 'cohortes' && (
                 <div>
                     <div className="max-h-48 overflow-y-auto border border-gray-100 rounded-lg p-2 space-y-1">
-                        {cohortes.length === 0 && <p className="text-sm text-gray-400 p-2">Cargando cohortes…</p>}
+                        {cohortes.length === 0 && <p className="text-sm text-gray-400 p-2">Cargando periodos…</p>}
                         {cohortes.map(c => (
                             <label key={c.value} className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-gray-50 cursor-pointer">
                                 <input type="checkbox" checked={cohortesSel.includes(c.value)} onChange={() => toggleCohorte(c.value)} />
-                                <span className="text-sm text-gray-700">{c.label}</span>
+                                <span className="text-sm text-gray-700">{nombrePeriodo(codigoPeriodo(c.value))}</span>
                             </label>
                         ))}
                     </div>
                     <div className="flex flex-wrap items-center gap-3 mt-3">
                         <button onClick={agregarPorCohortes} disabled={working} className="rounded-lg bg-blue-600 text-white px-4 py-2 text-sm font-semibold hover:bg-blue-700 disabled:opacity-50">
-                            Agregar cohortes seleccionadas
+                            Agregar periodos seleccionados
                         </button>
                         <button onClick={agregarTodas} disabled={working} className="text-sm font-medium text-gray-500 hover:text-gray-800">
-                            o agregar todas
+                            o agregar todos
                         </button>
                     </div>
                 </div>
