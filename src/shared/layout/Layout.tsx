@@ -21,6 +21,7 @@ import {
     MenuIcon,
     PanelLeftCloseIcon,
     PanelLeftOpenIcon,
+    RefreshCwIcon,
     ShieldCheckIcon,
     UsersIcon,
     XIcon,
@@ -83,6 +84,7 @@ const navigation: NavItem[] = [
     },
     { name: 'Orgullo UP', href: ROUTES.ORGULLO_UP, icon: AwardIcon, allowedRoles: PERMISOS.orgulloUp },
     { name: 'Usuarios', href: ROUTES.USUARIOS, icon: ShieldCheckIcon, allowedRoles: PERMISOS.usuarios },
+    { name: 'Sincronizar egresados', href: ROUTES.SINCRONIZACION, icon: RefreshCwIcon, allowedRoles: PERMISOS.sincronizacion },
 ]
 
 /* El `before:` es la barra turquesa de item activo: va posicionada en vez de ser
