@@ -11,6 +11,7 @@ export const PERMISOS = {
     eventosAutomaticos: ALL_ROLES,
     orgulloUp: ALL_ROLES,
     usuarios: [ADMIN, DIRECTOR_VINCULACION],
+    sincronizacion: [ADMIN],
 } satisfies Record<string, UserRole[]>;
 
 export type Funcionalidad = keyof typeof PERMISOS;

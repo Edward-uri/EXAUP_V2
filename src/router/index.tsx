@@ -14,6 +14,7 @@ import GestionarEncuestaPage from "../features/encuesta/presentation/pages/Gesti
 import AnalyticsPage from "../features/metricas/presentation/pages/AnalyticsPage";
 import OrgulloUpPage from "../features/orgulloUP/presentation/pages/OrgulloUpPage";
 import { UsuariosPage } from "../features/usuarios/presentation/pages/UsuariosPage";
+import { SincronizacionPage } from "../features/sincronizacion/presentation/pages/SincronizacionPage";
 import ActualizarEgresadoPage from "../features/formularioActualizarEgresado/presentation/pages/ActualizarEgresadoPage";
 import ResponderEncuestaPage from "../features/encuesta/presentation/pages/ResponderEncuestaPage";
 import { ROUTES } from "../constants/routes";
@@ -107,6 +108,12 @@ export const router = createBrowserRouter([
         element: <RequireFuncionalidad funcionalidad="usuarios" />,
         children: [
           { path: ROUTES.USUARIOS, element: <UsuariosPage /> },
+        ]
+      },
+      {
+        element: <RequireFuncionalidad funcionalidad="sincronizacion" />,
+        children: [
+          { path: ROUTES.SINCRONIZACION, element: <SincronizacionPage /> },
         ]
       },
       {
