@@ -16,7 +16,34 @@ const ETIQUETAS: Record<string, string> = {
     periodos_nuevos: 'Periodos nuevos',
     programas_nuevos: 'Programas nuevos',
     errores: 'Errores',
+    // actualizar-periodos
+    egresados_procesados: 'Egresados revisados',
+    actualizados: 'Periodos corregidos',
+    sin_periodo_externo: 'Sin periodo en Platinum',
+    periodo_no_encontrado: 'Periodo no encontrado en la base',
 };
+
+const ESTADOS: Record<string, string> = {
+    completado: 'completada',
+    parcial: 'con errores',
+    fallido: 'fallida',
+};
+
+type TipoAviso = 'ok' | 'parcial' | 'error';
+
+const ESTILO_AVISO: Record<TipoAviso, string> = {
+    ok: 'bg-emerald-50 text-emerald-700',
+    parcial: 'bg-amber-50 text-amber-800',
+    error: 'bg-rose-50 text-rose-700',
+};
+
+// El back responde 200 aunque la operación falle o quede a medias; el color sale del status.
+function avisoDe(accion: Accion, status?: string): { tipo: TipoAviso; texto: string } {
+    const que = accion === 'sync' ? 'La sincronización' : 'La actualización de periodos';
+    if (status === 'fallido') return { tipo: 'error', texto: `${que} falló. Revisa los errores de abajo.` };
+    if (status === 'parcial') return { tipo: 'parcial', texto: `${que} terminó con errores. Revisa la lista de abajo.` };
+    return { tipo: 'ok', texto: accion === 'sync' ? 'Sincronización terminada.' : 'Periodos actualizados.' };
+}
 
 const CONFIRMACION: Record<Accion, { titulo: string; mensaje: string; boton: string }> = {
     sync: {
@@ -51,7 +78,7 @@ export function SincronizacionPage() {
     const [confirmar, setConfirmar] = useState<Accion | null>(null);
     const [enCurso, setEnCurso] = useState<Accion | null>(null);
     const [resultado, setResultado] = useState<{ accion: Accion; datos: ResultadoSincronizacion } | null>(null);
-    const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+    const [aviso, setAviso] = useState<{ tipo: TipoAviso; texto: string } | null>(null);
 
     const ejecutar = async () => {
         if (!confirmar) return;
@@ -69,10 +96,7 @@ export function SincronizacionPage() {
                       })
                     : await SincronizacionService.actualizarPeriodos();
             setResultado({ accion, datos });
-            setAviso({
-                tipo: 'ok',
-                texto: accion === 'sync' ? 'Sincronización terminada.' : 'Periodos actualizados.',
-            });
+            setAviso(avisoDe(accion, datos.status));
         } catch (err) {
             setAviso({
                 tipo: 'error',
@@ -107,9 +131,8 @@ export function SincronizacionPage() {
 
             {aviso && (
                 <div
-                    className={`rounded-xl px-4 py-3 text-sm ${
-                        aviso.tipo === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                    }`}
+                    role={aviso.tipo === 'ok' ? 'status' : 'alert'}
+                    className={`rounded-xl px-4 py-3 text-sm ${ESTILO_AVISO[aviso.tipo]}`}
                 >
                     {aviso.texto}
                 </div>
@@ -189,7 +212,7 @@ export function SincronizacionPage() {
                 <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
                     <h2 className="text-base font-semibold text-slate-900">
                         Resumen {resultado.accion === 'sync' ? 'de la sincronización' : 'de la actualización'}
-                        {resultado.datos.status ? ` (${resultado.datos.status})` : ''}
+                        {resultado.datos.status ? ` (${ESTADOS[resultado.datos.status] ?? resultado.datos.status})` : ''}
                     </h2>
                     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {filas.map(([clave, valor]) => (
