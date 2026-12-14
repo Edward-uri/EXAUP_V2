@@ -26,9 +26,19 @@ export const GrupoService = {
 
 // ===== FORMULARIOS ACTIVOS (F7, usa el filtro de B11) =====
 export const FormularioActivoService = {
+    // El back da como máximo 100 por página; antes solo se pedía la primera y el
+    // selector no mostraba los formularios activos a partir del 101.
     getActivos: async (): Promise<Formulario[]> => {
-        const { data } = await apiClient.get('/formulario', { params: { activo: 'true', limit: 100 } });
-        return Array.isArray(data?.data) ? data.data : [];
+        const POR_PAGINA = 100;
+        const todos: Formulario[] = [];
+        for (let page = 1; page <= 50; page++) { // tope de seguridad: 5000 formularios
+            const { data } = await apiClient.get('/formulario', { params: { activo: 'true', limit: POR_PAGINA, page } });
+            const lote: Formulario[] = Array.isArray(data?.data) ? data.data : [];
+            todos.push(...lote);
+            const total = Number(data?.meta?.total_records);
+            if (lote.length < POR_PAGINA || (Number.isFinite(total) && todos.length >= total)) break;
+        }
+        return todos;
     }
 };
 
