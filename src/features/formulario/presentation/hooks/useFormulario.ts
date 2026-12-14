@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FormularioService } from '../../data/FormularioService';
 import type { Pregunta } from '../../domain/Pregunta';
-import { PreguntaService } from '../../data/PreguntaService';
 import { TipoPreguntaService } from '../../data/TipoPreguntaService';
 import type { TipoPregunta } from '../../domain/TipoPregunta';
 
@@ -48,9 +47,9 @@ export const useFormularioBuilder = (formularioId?: string) => {
                     texto: p.attributes.texto_pregunta,
                     tipoId: p.relationships.tipo_pregunta.data.id,
                     es_requerida: p.attributes.es_obligatoria === 1,
-                    opciones: p.relationships.opciones?.map(op => ({ 
+                    opciones: p.relationships.opciones?.map(op => ({
                         id: op.id,
-                        texto: op.texto,
+                        texto: op.texto_opcion,
                         etiqueta: op.etiqueta
                     })) || []
                 }));
@@ -76,6 +75,32 @@ export const useFormularioBuilder = (formularioId?: string) => {
         }
     }, [formularioId, loadFormulario]);
 
+    // Helper: ¿este tipo de pregunta requiere opciones? (opción múltiple / casillas)
+    const requiereOpciones = (tipoId: string | number) => {
+        const nombre = tiposPregunta.find(t => String(t.id) === String(tipoId))?.nombre.toLowerCase() || '';
+        return nombre.includes('múltiple') || nombre.includes('multiple')
+            || nombre.includes('casilla') || nombre.includes('check');
+    };
+
+    // Construye el payload de preguntas para el backend.
+    // Fix F2: solo se envían opciones (con texto) en las preguntas que las
+    // requieren; las preguntas abiertas van sin opciones, así el backend no las
+    // rechaza con un 400 por una opción "fantasma".
+    const construirPreguntasPayload = (preguntasUI: Pregunta[]) =>
+        preguntasUI.map((pUI) => ({
+            texto_pregunta: pUI.texto || "Pregunta sin título",
+            id_tipo_pregunta: Number(pUI.tipoId),
+            es_obligatoria: pUI.es_requerida,
+            opciones: requiereOpciones(pUI.tipoId)
+                ? (pUI.opciones || [])
+                    .filter((o) => o.texto && o.texto.trim() !== '')
+                    .map((opcion, j) => ({
+                        texto_opcion: opcion.texto,
+                        etiqueta: String.fromCharCode(65 + j),
+                    }))
+                : [],
+        }));
+
     // FUNCIÓN: Crear formulario nuevo
     const saveFormularioCompleto = async (titulo: string, descripcion: string, preguntasUI: Pregunta[]) => {
         setSaving(true);
@@ -84,20 +109,8 @@ export const useFormularioBuilder = (formularioId?: string) => {
             // transaccional. El backend guarda título, preguntas y opciones
             // juntos y asigna el orden; si algo falla no queda nada a medias y
             // el usuario puede reintentar sin chocar con el título duplicado.
-            const preguntas = preguntasUI.map((pUI) => ({
-                texto_pregunta: pUI.texto || "Pregunta sin título",
-                id_tipo_pregunta: Number(pUI.tipoId),
-                es_obligatoria: pUI.es_requerida,
-                opciones: (pUI.opciones || []).map((opcion, j) => ({
-                    texto_opcion: opcion.texto,
-                    etiqueta: String.fromCharCode(65 + j),
-                })),
-            }));
-
-            await FormularioService.createCompleto(titulo, descripcion, preguntas);
-
+            await FormularioService.createCompleto(titulo, descripcion, construirPreguntasPayload(preguntasUI));
             navigate('/formularios');
-
         } catch (error) {
             console.error("Error crítico guardando formulario:", error);
             throw error;
@@ -107,105 +120,15 @@ export const useFormularioBuilder = (formularioId?: string) => {
     };
 
     // FUNCIÓN: Actualizar formulario existente
+    // Fix B1/F2 (actualizar): ahora usa un único endpoint transaccional, igual
+    // que la creación. Antes se hacían muchas llamadas sueltas (actualizar
+    // metadatos, crear/borrar preguntas, crear/actualizar/borrar opciones) y, si
+    // una fallaba a media ejecución, el formulario quedaba a medias.
     const updateFormulario = async (id: string, titulo: string, descripcion: string, preguntasUI: Pregunta[]) => {
         setSaving(true);
         try {
-            // 1. Actualizar metadatos del formulario
-            await FormularioService.update(id, { titulo, descripcion });
-
-            // 2. Obtener preguntas actuales del servidor
-            const preguntasActuales = await FormularioService.getPreguntas(id);
-            const preguntasActualesMap = new Map(preguntasActuales.map(p => [p.id, p]));
-            const idsUI = new Set(preguntasUI.filter(p => !p.id.startsWith('new-') && !isNaN(Number(p.id))).map(p => p.id));
-
-            // 3. Eliminar preguntas que ya no están en la UI
-            for (const preguntaActual of preguntasActuales) {
-                if (!idsUI.has(preguntaActual.id)) {
-                    await FormularioService.removePregunta(id, preguntaActual.id);
-                }
-            }
-
-            // 4. Procesar cada pregunta de la UI
-            // Fix B1: las preguntas nuevas se asocian con un orden posterior al
-            // máximo existente (contador real), no con el índice del arreglo,
-            // para evitar colisiones/huecos de orden que truenan el guardado.
-            let nextOrden = preguntasActuales.reduce(
-                (max, p) => Math.max(max, p.attributes.orden_en_formulario || 0),
-                0
-            );
-            for (let i = 0; i < preguntasUI.length; i++) {
-                const pUI = preguntasUI[i];
-
-                if (!pUI.tipoId) continue;
-
-                // Si es una pregunta nueva (id temporal)
-                if (pUI.id.startsWith('new-') || !preguntasActualesMap.has(pUI.id)) {
-                    // Crear nueva pregunta
-                    const preguntaIdReal = await PreguntaService.create(
-                        pUI.texto || "Pregunta sin título",
-                        pUI.tipoId,
-                        pUI.es_requerida
-                    );
-
-                    nextOrden += 1;
-                    await PreguntaService.asociarAFormulario(id, preguntaIdReal, nextOrden);
-
-                    // Crear opciones para la nueva pregunta
-                    if (pUI.opciones && pUI.opciones.length > 0) {
-                        for (let j = 0; j < pUI.opciones.length; j++) {
-                            const opcion = pUI.opciones[j];
-                            const etiqueta = String.fromCharCode(65 + j);
-                            await PreguntaService.createOpcion(preguntaIdReal, opcion.texto, etiqueta);
-                        }
-                    }
-                } else {
-                    // Actualizar pregunta existente
-                    await PreguntaService.update(
-                        pUI.id,
-                        pUI.texto || "Pregunta sin título",
-                        pUI.tipoId,
-                        pUI.es_requerida
-                    );
-
-                    // Manejar opciones de la pregunta existente
-                    const preguntaActual = preguntasActualesMap.get(pUI.id);
-                    const opcionesActuales = preguntaActual?.relationships.opciones || [];
-                    const opcionesActualesMap = new Map(opcionesActuales.map(op => [op.id, op]));
-                    const opcionesUIConId = pUI.opciones?.filter(op => op.id) || [];
-                    const idsOpcionesUI = new Set(opcionesUIConId.map(op => op.id));
-
-                    // Eliminar opciones que ya no están
-                    for (const opcionActual of opcionesActuales) {
-                        if (!idsOpcionesUI.has(opcionActual.id)) {
-                            await PreguntaService.deleteOpcion(opcionActual.id);
-                        }
-                    }
-
-                    // Actualizar o crear opciones
-                    if (pUI.opciones && pUI.opciones.length > 0) {
-                        for (let j = 0; j < pUI.opciones.length; j++) {
-                            const opcion = pUI.opciones[j];
-                            const etiqueta = String.fromCharCode(65 + j);
-
-                            if (opcion.id && opcionesActualesMap.has(opcion.id)) {
-                                // Actualizar opción existente
-                                await PreguntaService.updateOpcion(
-                                    opcion.id,
-                                    opcion.texto,
-                                    etiqueta,
-                                    pUI.id
-                                );
-                            } else {
-                                // Crear nueva opción
-                                await PreguntaService.createOpcion(pUI.id, opcion.texto, etiqueta);
-                            }
-                        }
-                    }
-                }
-            }
-
+            await FormularioService.updateCompleto(id, titulo, descripcion, construirPreguntasPayload(preguntasUI));
             navigate('/formularios');
-
         } catch (error) {
             console.error("Error actualizando formulario:", error);
             throw error;

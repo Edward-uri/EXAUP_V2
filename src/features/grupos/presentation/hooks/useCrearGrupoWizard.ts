@@ -16,6 +16,10 @@ export function useCrearGrupoWizard() {
     const [filtros, setFiltros] = useState<FiltrosImportacion>({});
     const [programas, setProgramas] = useState<ProgramaEducativo[]>([]);
     const [cohortes, setCohortes] = useState<Cohorte[]>([]);
+    // F12: se pueden elegir varias cohortes a la vez
+    const [cohortesSel, setCohortesSel] = useState<number[]>([]);
+    const toggleCohorte = (value: number) =>
+        setCohortesSel(prev => prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value]);
     
     // Step 3: Preview
     const [egresadosPreview, setEgresadosPreview] = useState<Egresado[]>([]);
@@ -37,9 +41,27 @@ export function useCrearGrupoWizard() {
     const fetchPreview = async () => {
         setLoadingPreview(true);
         try {
-            const response = await EgresadoService.getEgresados(filtros, 1, 20);
-            setEgresadosPreview(response.data);
-            setTotalMatches(response.meta.total);
+            // F12: si hay varias cohortes, se consulta cada una y se unen los
+            // resultados (sin duplicados) para la muestra, sumando los totales.
+            if (cohortesSel.length > 0) {
+                const porCohorte = await Promise.all(
+                    cohortesSel.map(cohorte => EgresadoService.getEgresados({ ...filtros, cohorte }, 1, 20))
+                );
+                const total = porCohorte.reduce((s, r) => s + r.meta.total, 0);
+                const vistos = new Set<number>();
+                const muestra: Egresado[] = [];
+                for (const r of porCohorte) {
+                    for (const e of r.data) {
+                        if (!vistos.has(e.id_egresado)) { vistos.add(e.id_egresado); muestra.push(e); }
+                    }
+                }
+                setEgresadosPreview(muestra.slice(0, 20));
+                setTotalMatches(total);
+            } else {
+                const response = await EgresadoService.getEgresados(filtros, 1, 20);
+                setEgresadosPreview(response.data);
+                setTotalMatches(response.meta.total);
+            }
         } catch (error) {
             console.error('Error fetching preview:', error);
             alert.error('Error', 'No se pudieron cargar los egresados');
@@ -66,8 +88,15 @@ export function useCrearGrupoWizard() {
                     attributes: { nombre, descripcion }
                 }
             });
-            
-            await GrupoService.importMembers(grupo.id, filtros);
+
+            // F12: importar cada cohorte elegida (o el filtro simple si no hay cohortes)
+            if (cohortesSel.length > 0) {
+                for (const cohorte of cohortesSel) {
+                    await GrupoService.importMembers(grupo.id, { ...filtros, cohorte });
+                }
+            } else {
+                await GrupoService.importMembers(grupo.id, filtros);
+            }
             alert.success('Éxito', 'Grupo creado e importación completada');
             return true;
         } catch (error) {
@@ -88,6 +117,7 @@ export function useCrearGrupoWizard() {
         filtros, setFiltros,
         programas,
         cohortes,
+        cohortesSel, toggleCohorte,
         egresadosPreview,
         totalMatches,
         loadingPreview,

@@ -1,15 +1,16 @@
 import type { Participante, ParticipantesMeta } from '../../domain/GestionEncuesta';
-import { TrashIcon, CheckCircleIcon, ClockIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { TrashIcon, ArrowUturnLeftIcon, CheckCircleIcon, ClockIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { fechaRelativa } from '../../../../core/fechas';
 
 interface ParticipantesTableProps {
     participantes: Participante[];
     meta: ParticipantesMeta | null;
     onRevocar: (uuid: string) => void;
+    onRestaurar?: (uuid: string) => void;
     onPageChange?: (page: number) => void;
 }
 
-export function ParticipantesTable({ participantes, meta, onRevocar, onPageChange }: ParticipantesTableProps) {
+export function ParticipantesTable({ participantes, meta, onRevocar, onRestaurar, onPageChange }: ParticipantesTableProps) {
     
     if (participantes.length === 0) {
         return (
@@ -40,6 +41,9 @@ export function ParticipantesTable({ participantes, meta, onRevocar, onPageChang
                             Programa Educativo
                         </th>
                         <th className="hidden lg:table-cell px-3 py-3.5 text-left text-sm font-semibold text-gray-900">
+                            Grupos
+                        </th>
+                        <th className="hidden lg:table-cell px-3 py-3.5 text-left text-sm font-semibold text-gray-900">
                             Estado
                         </th>
                         <th className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">
@@ -56,7 +60,8 @@ export function ParticipantesTable({ participantes, meta, onRevocar, onPageChang
                 <tbody className="divide-y divide-gray-200">
                     {participantes.map((participante) => {
                         const { egresado } = participante.attributes;
-                        const nombreCompleto = `${egresado.nombre} ${egresado.primer_apellido} ${egresado.segundo_apellido}`;
+                        const nombreCompleto = [egresado.nombre, egresado.primer_apellido, egresado.segundo_apellido].filter(Boolean).join(' ');
+                        const grupos = participante.attributes.grupos ?? [];
                         
                         return (
                             <tr key={participante.id} className="hover:bg-gray-50 transition-colors">
@@ -71,6 +76,9 @@ export function ParticipantesTable({ participantes, meta, onRevocar, onPageChang
                                 </td>
                                 <td className="hidden xl:table-cell whitespace-nowrap px-3 py-4 text-sm text-gray-500">
                                     {egresado.programa_educativo}
+                                </td>
+                                <td className="hidden lg:table-cell px-3 py-4 text-sm">
+                                    {grupos.length > 0 ? (<div className="flex flex-wrap gap-1">{grupos.map((g) => (<span key={g.id_grupo} className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700">{g.nombre}</span>))}</div>) : (<span className="text-gray-400">Sin grupo</span>)}
                                 </td>
                                 <td className="hidden lg:table-cell whitespace-nowrap px-3 py-4 text-sm">
                                     {participante.attributes.estado_respuesta === 'contestada' ? (
@@ -105,6 +113,15 @@ export function ParticipantesTable({ participantes, meta, onRevocar, onPageChang
                                             title="Revocar acceso"
                                         >
                                             <TrashIcon className="w-4 h-4" />
+                                        </button>
+                                    )}
+                                    {!participante.attributes.is_active && onRestaurar && (
+                                        <button
+                                            onClick={() => onRestaurar(participante.id)}
+                                            className="text-blue-600 hover:text-blue-900 p-1.5 hover:bg-blue-50 rounded-md transition-colors"
+                                            title="Restaurar acceso"
+                                        >
+                                            <ArrowUturnLeftIcon className="w-4 h-4" />
                                         </button>
                                     )}
                                 </td>

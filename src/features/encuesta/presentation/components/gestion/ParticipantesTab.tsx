@@ -8,6 +8,9 @@ interface ParticipantesTabProps {
     participantesMeta: ParticipantesMeta | null;
     loading: boolean;
     onRevocar: (uuid: string) => void;
+    onRevocarTodos: () => void;
+    onRestaurar: (uuid: string) => void;
+    onRestaurarTodos: () => void;
     onPageChange: (page: number) => void;
     onFiltersChange: (filters: {
         searchTerm: string;
@@ -21,6 +24,9 @@ export function ParticipantesTab({
     participantesMeta,
     loading,
     onRevocar,
+    onRevocarTodos,
+    onRestaurar,
+    onRestaurarTodos,
     onPageChange,
     onFiltersChange
 }: ParticipantesTabProps) {
@@ -95,6 +101,14 @@ export function ParticipantesTab({
                             <option value="pendiente">Pendientes</option>
                             <option value="contestada">Contestadas</option>
                         </select>
+                        <button type="button" onClick={onRevocarTodos} className="whitespace-nowrap px-3 py-2 text-sm font-medium text-red-600 border border-red-300 rounded-lg hover:bg-red-50 transition-colors">
+                            Quitar a todos
+                        </button>
+                        {filterAcceso === 'revocados' && (
+                            <button type="button" onClick={onRestaurarTodos} className="whitespace-nowrap px-3 py-2 text-sm font-medium text-blue-700 border border-blue-300 rounded-lg hover:bg-blue-50 transition-colors">
+                                Restaurar a todos
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -126,6 +140,7 @@ export function ParticipantesTab({
                 <ParticipantesTable
                     participantes={participantes}
                     onRevocar={onRevocar}
+                    onRestaurar={onRestaurar}
                     meta={participantesMeta}
                     onPageChange={onPageChange}
                 />

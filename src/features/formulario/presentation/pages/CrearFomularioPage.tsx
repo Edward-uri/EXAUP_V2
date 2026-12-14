@@ -4,8 +4,10 @@ import { useFormularioBuilder } from '../hooks/useFormulario';
 import { FormHeader } from '../components/FormHeader';
 import { QuestionCard } from '../components/QuestionCard';
 import { FloatingToolbox } from '../components/FloatingToolbox';
+import { ImportarPreguntasModal } from '../components/ImportarPreguntasModal';
 import { useAlert } from '../../../../shared/components/Alert';
 import type { Pregunta } from '../../domain/Pregunta';
+import type { PreguntaImportable } from '../../data/PreguntaService';
 
 export default function CrearFormularioPage() {
     const { id: formularioId } = useParams<{ id: string }>();
@@ -25,7 +27,9 @@ export default function CrearFormularioPage() {
     const alert = useAlert();
 
     // Estado del Formulario
-    const [titulo, setTitulo] = useState('Formulario sin título');
+    // Fix F6: el título arranca vacío y se usa el placeholder (texto gris), para
+    // no tener que borrar "Formulario sin título" a mano.
+    const [titulo, setTitulo] = useState('');
     const [descripcion, setDescripcion] = useState('');
     
     // Estado de las Preguntas
@@ -38,6 +42,9 @@ export default function CrearFormularioPage() {
 
     // Fix F2: ids de preguntas resaltadas por tener opciones faltantes
     const [invalidQuestionIds, setInvalidQuestionIds] = useState<string[]>([]);
+
+    // Fix F5: ventana para importar preguntas existentes
+    const [importOpen, setImportOpen] = useState(false);
 
     // Cargar datos cuando estamos en modo edición
     useEffect(() => {
@@ -62,7 +69,7 @@ export default function CrearFormularioPage() {
             texto: '',
             tipoId: defaultTipo,
             es_requerida: false,
-            opciones: [{ texto: 'Opción 1' }]
+            opciones: [{ texto: '' }] // Fix F6: opción vacía, el placeholder muestra "Opción 1"
         };
         setPreguntas([...preguntas, newQuestion]);
         setActiveQuestionId(newId); 
@@ -92,16 +99,59 @@ export default function CrearFormularioPage() {
         alert.info('Pregunta eliminada', 'La pregunta se ha eliminado del formulario.');
     };
 
+    // Fix F4: duplicar una pregunta. Crea una copia (texto, tipo, obligatoria y
+    // todas sus opciones) justo debajo de la original. Las opciones se copian
+    // sin id para que se guarden como nuevas.
+    const duplicateQuestion = (id: string) => {
+        const newId = `new-${Date.now()}`;
+        setPreguntas(prev => {
+            const index = prev.findIndex(p => p.id === id);
+            if (index === -1) return prev;
+            const original = prev[index];
+            const copia: Pregunta = {
+                id: newId,
+                texto: original.texto,
+                tipoId: original.tipoId,
+                es_requerida: original.es_requerida,
+                opciones: (original.opciones || []).map(o => ({ texto: o.texto, etiqueta: o.etiqueta })),
+            };
+            const copy = [...prev];
+            copy.splice(index + 1, 0, copia);
+            return copy;
+        });
+        setActiveQuestionId(newId);
+        alert.info('Pregunta duplicada', 'Se creó una copia de la pregunta debajo de la original.');
+    };
+
+    // Fix F5: importar una pregunta existente al formulario (sin duplicarla).
+    const importQuestion = (p: PreguntaImportable) => {
+        if (preguntas.some(q => q.texto.trim().toLowerCase() === p.texto.trim().toLowerCase() && p.texto.trim() !== '')) {
+            alert.warning('Ya está en el formulario', 'Esa pregunta ya fue agregada.');
+            return;
+        }
+        const newId = `new-${Date.now()}`;
+        const nueva: Pregunta = {
+            id: newId,
+            texto: p.texto,
+            tipoId: p.tipoId,
+            es_requerida: p.es_obligatoria,
+            opciones: p.opciones.map(o => ({ texto: o.texto, etiqueta: o.etiqueta })),
+        };
+        setPreguntas(prev => [...prev, nueva]);
+        setActiveQuestionId(newId);
+        alert.success('Pregunta importada', 'Se agregó la pregunta al formulario.');
+    };
+
     // --- GUARDADO ---
     const handleSave = async () => {
         // Fix F2: limpiar resaltados previos en cada intento de guardado
         setInvalidQuestionIds([]);
 
         // Validación: Título obligatorio
-        if (!titulo.trim() || titulo === 'Formulario sin título') {
+        if (!titulo.trim()) {
             alert.error(
                 'Título requerido',
-                'Por favor, ingresa un título descriptivo para el formulario. No puede estar vacío ni ser el título por defecto.'
+                'Por favor, ingresa un título descriptivo para el formulario. No puede estar vacío.'
             );
             return;
         }
@@ -143,7 +193,7 @@ export default function CrearFormularioPage() {
                 || nombre.includes('casilla') || nombre.includes('check');
         };
         const preguntasOpcionInvalida = preguntas.filter(
-            p => requiereOpciones(p.tipoId) && (p.opciones?.filter(o => o.texto.trim()).length || 0) < 2
+            p => requiereOpciones(p.tipoId) && (p.opciones?.filter(o => o.texto?.trim()).length || 0) < 2
         );
         if (preguntasOpcionInvalida.length > 0) {
             // Fix F2: resaltar las preguntas con el problema además del aviso
@@ -242,6 +292,7 @@ export default function CrearFormularioPage() {
                                 onClick={() => setActiveQuestionId(pregunta.id)}
                                 onUpdate={updateQuestion}
                                 onDelete={deleteQuestion}
+                                onDuplicate={duplicateQuestion}
                                 hasError={invalidQuestionIds.includes(pregunta.id)}
                             />
                         ))}
@@ -249,7 +300,7 @@ export default function CrearFormularioPage() {
 
                     {/* Toolbar Flotante (Lateral derecho) */}
                     <div className="hidden md:block sticky top-24 h-fit">
-                        <FloatingToolbox onAddQuestion={addQuestion} />
+                        <FloatingToolbox onAddQuestion={addQuestion} onImportQuestion={() => setImportOpen(true)} />
                     </div>
                 </div>
 
@@ -266,6 +317,14 @@ export default function CrearFormularioPage() {
                 </div>
 
             </div>
+
+            {/* Fix F5: ventana para importar preguntas existentes */}
+            <ImportarPreguntasModal
+                isOpen={importOpen}
+                onClose={() => setImportOpen(false)}
+                onImport={importQuestion}
+                textosExistentes={preguntas.map(p => p.texto)}
+            />
 
             {/* Footer fijo con acciones */}
             <div className="fixed bottom-0 left-0 right-0 lg:left-72 z-30 bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">

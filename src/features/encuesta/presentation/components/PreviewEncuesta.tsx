@@ -137,7 +137,7 @@ export function PreviewEncuesta({ encuesta }: PreviewEncuestaProps) {
                                                 {pregunta.relationships.opciones.map((opcion) => (
                                                     <div key={opcion.id} className="flex items-center gap-2 text-sm text-gray-600">
                                                         <div className="w-4 h-4 border-2 border-gray-300 rounded"></div>
-                                                        <span>{opcion.texto}</span>
+                                                        <span>{opcion.texto_opcion}</span>
                                                         {opcion.etiqueta && (
                                                             <span className="text-xs text-gray-400">({opcion.etiqueta})</span>
                                                         )}

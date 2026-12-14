@@ -3,12 +3,13 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useEditarGrupo } from '../hooks/useEditarGrupo';
 import { ROUTES } from '../../../../constants/routes';
 import { ConfirmModal } from '../../../../shared/components/ConfirmModal';
+import { AgregarMiembrosPanel } from '../components/AgregarMiembrosPanel';
 import { ArrowLeftIcon, TrashIcon } from '@heroicons/react/24/outline';
 
 export default function EditarGrupoPage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
-    const { grupo, miembros, loading, updating, updateGrupo, removeMember } = useEditarGrupo(id);
+    const { grupo, miembros, loading, updating, updateGrupo, removeMember, refresh } = useEditarGrupo(id);
 
     const [nombre, setNombre] = useState('');
     const [descripcion, setDescripcion] = useState('');
@@ -60,7 +61,7 @@ export default function EditarGrupoPage() {
                             Editar Grupo
                         </h1>
                         <p className="text-sm text-gray-500 mt-1">
-                            Modifica la información básica o elimina miembros
+                            Modifica la información básica, agrega o elimina miembros
                         </p>
                     </div>
                 </div>
@@ -98,6 +99,11 @@ export default function EditarGrupoPage() {
                             </button>
                         </div>
                     </form>
+                </div>
+
+                {/* F12: agregar miembros (cohortes, buscar personas, copiar de otro grupo) */}
+                <div className="mb-8">
+                    <AgregarMiembrosPanel grupoId={id!} onAdded={refresh} />
                 </div>
 
                 <div className="bg-white shadow-sm ring-1 ring-gray-900/5 sm:rounded-lg overflow-hidden">
