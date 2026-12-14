@@ -59,7 +59,7 @@ export const SincronizacionService = {
     sincronizarEgresados: async (
         filtros: FiltrosSincronizacion = {}
     ): Promise<ResultadoSincronizacion> => {
-        const { data } = await apiClient.post(`${BASE}/sync`, null, {
+        const { data } = await apiClient.post(`${BASE}/sync`, {}, {
             params: soloConValor(filtros),
             timeout: TIEMPO_MAXIMO,
         });
@@ -68,7 +68,7 @@ export const SincronizacionService = {
 
     // POST /egresado/actualizar-periodos — corrige el periodo de los egresados (solo admin).
     actualizarPeriodos: async (): Promise<ResultadoSincronizacion> => {
-        const { data } = await apiClient.post(`${BASE}/actualizar-periodos`, null, {
+        const { data } = await apiClient.post(`${BASE}/actualizar-periodos`, {}, {
             timeout: TIEMPO_MAXIMO,
         });
         return leerRespuesta(data);
