@@ -19,6 +19,7 @@ export function useCrearGrupoWizard() {
     const [periodosEgreso, setPeriodosEgreso] = useState<Cohorte[]>([]);
     const [periodosIngreso, setPeriodosIngreso] = useState<Cohorte[]>([]);
     const [ingresoNoDisponible, setIngresoNoDisponible] = useState(false);
+    const [cargandoIngreso, setCargandoIngreso] = useState(false);
     // Solo un tipo de periodo a la vez; al cambiar de tipo se limpia la selección.
     const [tipoPeriodo, setTipo] = useState<TipoPeriodo>('egreso');
     const [periodosSel, setPeriodosSel] = useState<number[]>([]);
@@ -68,9 +69,13 @@ export function useCrearGrupoWizard() {
         setPeriodosIngreso([]);
         setIngresoNoDisponible(false);
         if (tipoPeriodo === 'ingreso') setPeriodosSel([]);
+        // Sin programa no se pide: el endpoint lo exige y respondería 400.
+        if (!idPrograma) { setCargandoIngreso(false); return; }
+        setCargandoIngreso(true);
         EgresadoService.getPeriodosIngreso(idPrograma)
             .then(lista => { if (vigente) setPeriodosIngreso(lista); })
-            .catch(() => { if (vigente) setIngresoNoDisponible(true); });
+            .catch(() => { if (vigente) setIngresoNoDisponible(true); })
+            .finally(() => { if (vigente) setCargandoIngreso(false); });
         return () => { vigente = false; };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- solo debe recargar al cambiar de programa
     }, [idPrograma]);
@@ -149,7 +154,7 @@ export function useCrearGrupoWizard() {
         filtros, setFiltros,
         programas,
         tipoPeriodo, setTipoPeriodo, faltaProgramaIngreso,
-        periodos, ingresoNoDisponible,
+        periodos, ingresoNoDisponible, cargandoIngreso,
         periodosSel, togglePeriodo,
         todosSeleccionados, toggleTodos,
         egresadosPreview,

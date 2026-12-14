@@ -216,8 +216,12 @@ export default function CrearGrupoWizard() {
                             </Seccion>
 
                             <Seccion titulo={`3. ${periodoTitulo}`}>
-                                {wizard.tipoPeriodo === 'ingreso' && wizard.ingresoNoDisponible ? (
-                                    <p className="text-sm text-gray-400">Los periodos de ingreso aún no están disponibles.</p>
+                                {wizard.tipoPeriodo === 'ingreso' && wizard.faltaProgramaIngreso ? (
+                                    <p className="text-sm text-gray-400">Elige un programa educativo para ver sus periodos de ingreso.</p>
+                                ) : wizard.tipoPeriodo === 'ingreso' && wizard.ingresoNoDisponible ? (
+                                    <p className="text-sm text-red-600">No se pudieron cargar los periodos de ingreso. Intenta de nuevo.</p>
+                                ) : wizard.tipoPeriodo === 'ingreso' && !wizard.cargandoIngreso && wizard.periodos.length === 0 ? (
+                                    <p className="text-sm text-gray-400">Este programa no tiene periodos de ingreso.</p>
                                 ) : wizard.periodos.length === 0 ? (
                                     <p className="text-sm text-gray-400">Cargando periodos…</p>
                                 ) : (

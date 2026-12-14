@@ -10,8 +10,7 @@ export const EgresadoService = {
         const { data } = await apiClient.get('/egresado/cohortes');
         return data.data;
     },
-    // shortcut: ruta y forma supuestas del endpoint de periodos de ingreso (lo hace el back); ajustar cuando esté listo.
-    // Se espera la lista de periodos de ingreso de ese programa (value = 213, los 3 primeros dígitos de la matrícula).
+    // Periodos de ingreso de un programa (value = 213, los 3 primeros dígitos de la matrícula). El programa es obligatorio.
     getPeriodosIngreso: async (idPrograma?: number): Promise<Cohorte[]> => {
         const { data } = await apiClient.get('/egresado/periodos-ingreso', {
             params: idPrograma ? { id_programa_educativo: idPrograma } : undefined,
