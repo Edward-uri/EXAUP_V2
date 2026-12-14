@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useCrearGrupoWizard } from '../hooks/useCrearGrupoWizard';
 import { ROUTES } from '../../../../constants/routes';
+import { codigoPeriodo, nombrePeriodo, type TipoPeriodo } from '../../domain/Egresado';
 
 const PASOS = [
     { id: 1, titulo: 'Datos del grupo', ayuda: 'Nombre y descripción' },
@@ -67,6 +68,25 @@ function Stepper({ actual }: { actual: number }) {
     );
 }
 
+const TIPOS_PERIODO: { tipo: TipoPeriodo; titulo: string }[] = [
+    { tipo: 'ingreso', titulo: 'Periodo de ingreso' },
+    { tipo: 'egreso', titulo: 'Periodo de egreso' },
+];
+
+const tarjetaCls = (activa: boolean) =>
+    `flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm transition-colors ${
+        activa ? 'border-blue-700 bg-blue-50 text-blue-950 ring-1 ring-blue-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'
+    }`;
+
+function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+    return (
+        <section className="rounded-xl border border-gray-200 p-5">
+            <h3 className="mb-3 font-display text-sm font-semibold text-gray-900">{titulo}</h3>
+            {children}
+        </section>
+    );
+}
+
 export default function CrearGrupoWizard() {
     const navigate = useNavigate();
     const wizard = useCrearGrupoWizard();
@@ -79,19 +99,21 @@ export default function CrearGrupoWizard() {
     const programaElegido = wizard.programas.find(
         p => p.id_programa_educativo === wizard.filtros.id_programa_educativo
     );
-    const cohortesLabel = wizard.cohortesSel
-        .map(v => wizard.cohortes.find(c => c.value === v)?.label ?? String(v))
-        .join(', ');
+    const periodoTitulo = wizard.tipoPeriodo === 'ingreso' ? 'Periodos de ingreso' : 'Periodos de egreso';
+    const nombreDe = (v: number) => nombrePeriodo(codigoPeriodo(v));
+    const periodoLabel = wizard.periodosSel.map(nombreDe).join(', ');
 
-    /* El paso 1 pide ambos campos y el 2 exige cohorte; antes el botón sólo se
+    /* El paso 1 pide ambos campos y el 2 exige un periodo; antes el botón sólo se
        deshabilitaba sin decir por qué. */
     const faltante =
         wizard.step === 1 && !wizard.nombre.trim()
             ? 'Escribe un nombre para el grupo.'
             : wizard.step === 1 && !wizard.descripcion.trim()
             ? 'Agrega una descripción.'
-            : wizard.step === 2 && wizard.cohortesSel.length === 0
-            ? 'Elige al menos una cohorte generacional.'
+            : wizard.step === 2 && wizard.faltaProgramaIngreso
+            ? 'Elige un programa educativo para filtrar por periodo de ingreso.'
+            : wizard.step === 2 && wizard.periodosSel.length === 0
+            ? `Elige al menos un periodo de ${wizard.tipoPeriodo}.`
             : null;
 
     return (
@@ -107,7 +129,7 @@ export default function CrearGrupoWizard() {
                     <div>
                         <h1 className="font-display text-2xl font-bold text-gray-900">Crear nuevo grupo</h1>
                         <p className="mt-1 text-sm text-gray-500">
-                            Arma una lista de egresados a partir de su programa y su cohorte.
+                            Arma una lista de egresados a partir de su programa y su periodo.
                         </p>
                     </div>
                 </div>
@@ -155,50 +177,79 @@ export default function CrearGrupoWizard() {
                                     Los egresados que cumplan ambos filtros formarán el grupo.
                                 </p>
                             </div>
-                            <div className="grid gap-5 md:grid-cols-2">
-                                <div>
-                                    <label htmlFor="f-programa" className="mb-1.5 block text-sm font-medium text-gray-700">
-                                        Programa educativo
-                                    </label>
-                                    <select
-                                        id="f-programa"
-                                        value={wizard.filtros.id_programa_educativo || ''}
-                                        onChange={(e) => wizard.setFiltros({
-                                            ...wizard.filtros,
-                                            id_programa_educativo: e.target.value ? Number(e.target.value) : undefined,
-                                        })}
-                                        className={inputCls}
-                                    >
-                                        <option value="">Todos los programas</option>
-                                        {wizard.programas.map(p => (
-                                            <option key={p.id_programa_educativo} value={p.id_programa_educativo}>
-                                                {p.nombre}
-                                            </option>
-                                        ))}
-                                    </select>
+
+                            <Seccion titulo="1. Programa educativo">
+                                <select
+                                    id="f-programa"
+                                    aria-label="Programa educativo"
+                                    value={wizard.filtros.id_programa_educativo || ''}
+                                    onChange={(e) => wizard.setFiltros({
+                                        ...wizard.filtros,
+                                        id_programa_educativo: e.target.value ? Number(e.target.value) : undefined,
+                                    })}
+                                    className={inputCls}
+                                >
+                                    <option value="">Todos los programas</option>
+                                    {wizard.programas.map(p => (
+                                        <option key={p.id_programa_educativo} value={p.id_programa_educativo}>
+                                            {p.nombre}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Seccion>
+
+                            <Seccion titulo="2. Tipo de periodo">
+                                <div role="radiogroup" aria-label="Tipo de periodo" className="grid gap-3 sm:grid-cols-2">
+                                    {TIPOS_PERIODO.map(t => (
+                                        <label key={t.tipo} className={tarjetaCls(wizard.tipoPeriodo === t.tipo)}>
+                                            <input
+                                                type="radio"
+                                                name="tipo-periodo"
+                                                checked={wizard.tipoPeriodo === t.tipo}
+                                                onChange={() => wizard.setTipoPeriodo(t.tipo)}
+                                                className="size-4 accent-blue-700"
+                                            />
+                                            {t.titulo}
+                                        </label>
+                                    ))}
                                 </div>
-                                <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                                        Cohortes generacionales
-                                    </label>
-                                    <div className="max-h-44 overflow-y-auto rounded-lg border border-gray-300 p-2 space-y-1">
-                                        {wizard.cohortes.length === 0 && (
-                                            <p className="px-1 py-1 text-sm text-gray-400">Cargando cohortes…</p>
-                                        )}
-                                        {wizard.cohortes.map(c => (
-                                            <label key={c.value} className="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-gray-50 cursor-pointer">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={wizard.cohortesSel.includes(c.value)}
-                                                    onChange={() => wizard.toggleCohorte(c.value)}
-                                                />
-                                                <span className="text-sm text-gray-700">{c.label}</span>
-                                            </label>
-                                        ))}
-                                    </div>
-                                    <p className="mt-1 text-xs text-gray-400">Puedes elegir varias.</p>
-                                </div>
-                            </div>
+                            </Seccion>
+
+                            <Seccion titulo={`3. ${periodoTitulo}`}>
+                                {wizard.tipoPeriodo === 'ingreso' && wizard.ingresoNoDisponible ? (
+                                    <p className="text-sm text-gray-400">Los periodos de ingreso aún no están disponibles.</p>
+                                ) : wizard.periodos.length === 0 ? (
+                                    <p className="text-sm text-gray-400">Cargando periodos…</p>
+                                ) : (
+                                    <>
+                                        <label className="flex cursor-pointer items-center gap-3 border-b border-gray-200 pb-3 text-sm font-semibold text-gray-900">
+                                            <input
+                                                type="checkbox"
+                                                checked={wizard.todosSeleccionados}
+                                                onChange={wizard.toggleTodos}
+                                                className="size-4 accent-blue-700"
+                                            />
+                                            Seleccionar todos
+                                        </label>
+                                        <div className="mt-3 grid max-h-80 gap-3 overflow-y-auto sm:grid-cols-2">
+                                            {wizard.periodos.map(p => {
+                                                const marcado = wizard.periodosSel.includes(p.value);
+                                                return (
+                                                    <label key={p.value} className={tarjetaCls(marcado)}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={marcado}
+                                                            onChange={() => wizard.togglePeriodo(p.value)}
+                                                            className="size-4 accent-blue-700"
+                                                        />
+                                                        {nombreDe(p.value)}
+                                                    </label>
+                                                );
+                                            })}
+                                        </div>
+                                    </>
+                                )}
+                            </Seccion>
                         </div>
                     )}
 
@@ -260,7 +311,7 @@ export default function CrearGrupoWizard() {
                                     ['Nombre', wizard.nombre],
                                     ['Descripción', wizard.descripcion],
                                     ['Programa', programaElegido?.nombre ?? 'Todos los programas'],
-                                    ['Cohortes', cohortesLabel || '—'],
+                                    [periodoTitulo, periodoLabel || '—'],
                                     ['Egresados a importar', String(wizard.totalMatches)],
                                 ].map(([k, v]) => (
                                     <div key={k} className="flex gap-4 px-4 py-3">
