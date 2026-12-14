@@ -16,6 +16,7 @@ const ETIQUETAS: Record<string, string> = {
     periodos_nuevos: 'Periodos nuevos',
     programas_nuevos: 'Programas nuevos',
     errores: 'Errores',
+    total_errores: 'Errores',
     // actualizar-periodos
     egresados_procesados: 'Egresados revisados',
     actualizados: 'Periodos corregidos',
