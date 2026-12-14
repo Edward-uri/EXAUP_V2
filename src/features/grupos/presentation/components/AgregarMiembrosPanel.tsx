@@ -64,17 +64,6 @@ export const AgregarMiembrosPanel = ({ grupoId, onAdded }: AgregarMiembrosPanelP
         } finally { setWorking(false); }
     };
 
-    const agregarTodas = async () => {
-        setWorking(true);
-        try {
-            await GrupoService.importMembers(grupoId, {});
-            alert.success('Listo', 'Se importaron todos los egresados al grupo.');
-            onAdded();
-        } catch {
-            alert.error('Error', 'No se pudo importar.');
-        } finally { setWorking(false); }
-    };
-
     const buscar = async () => {
         setBuscando(true);
         try {
@@ -152,9 +141,6 @@ export const AgregarMiembrosPanel = ({ grupoId, onAdded }: AgregarMiembrosPanelP
                     <div className="flex flex-wrap items-center gap-3 mt-3">
                         <button onClick={agregarPorCohortes} disabled={working} className="rounded-lg bg-blue-600 text-white px-4 py-2 text-sm font-semibold hover:bg-blue-700 disabled:opacity-50">
                             Agregar periodos seleccionados
-                        </button>
-                        <button onClick={agregarTodas} disabled={working} className="text-sm font-medium text-gray-500 hover:text-gray-800">
-                            o agregar todos
                         </button>
                     </div>
                 </div>

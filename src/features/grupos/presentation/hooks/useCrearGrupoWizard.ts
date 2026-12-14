@@ -38,7 +38,8 @@ export function useCrearGrupoWizard() {
     // La importación no tiene variante por cohorte; prefijo_matricula da el mismo resultado.
     const filtrosPorPeriodo = (): FiltrosImportacion[] => {
         if (faltaProgramaIngreso) throw new Error('Elige un programa educativo para filtrar por periodo de ingreso.');
-        if (periodosSel.length === 0) return [filtros];
+        // Sin periodo se importarían todos los egresados; el back también lo rechaza.
+        if (periodosSel.length === 0) throw new Error(`Elige al menos un periodo de ${tipoPeriodo}.`);
         return periodosSel.map(v =>
             tipoPeriodo === 'egreso' ? { ...filtros, cohorte: v } : { ...filtros, prefijo_matricula: codigoPeriodo(v) }
         );
